@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Random Driving Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: #0c0f14;
+      font-family: sans-serif;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    canvas {
+      background: #1d252f;
+      border: 4px solid #333;
+      border-radius: 8px;
+    }
+    #mobileControls {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 40px;
+    }
+    #mobileControls button {
+      font-size: 32px;
+      padding: 20px;
+      border-radius: 50%;
+      border: none;
+      background: #6fa8ff;
+      color: white;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="360" height="600"></canvas>
+  <div id="mobileControls">
+    <button id="leftBtn">⬅️</button>
+    <button id="rightBtn">➡️</button>
+  </div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let player = { x: canvas.width/2-18, y: canvas.height-80, w:36, h:52, dx:0 };
+let enemies = [];
+let coins = [];
+let score = 0;
+let gameOver = false;
+
+function resetGame(){
+  player.x = canvas.width/2-18;
+  player.y = canvas.height-80;
+  player.dx = 0;
+  enemies = [];
+  coins = [];
+  score = 0;
+  gameOver = false;
+}
+
+function drawPlayer(){
+  ctx.fillStyle = "#49d17d";
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+}
+
+function drawEnemies(){
+  ctx.fillStyle = "#e45b5b";
+  enemies.forEach(e => ctx.fillRect(e.x, e.y, e.w, e.h));
+}
+
+function drawCoins(){
+  ctx.fillStyle = "#f7c844";
+  coins.forEach(c => ctx.beginPath(), ctx.arc(c.x,c.y,c.r,0,Math.PI*2), ctx.fill());
+}
+
+function update(){
+  if(gameOver) return;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Move player
+  player.x += player.dx*4;
+  if(player.x<0) player.x=0;
+  if(player.x+player.w>canvas.width) player.x=canvas.width-player.w;
+
+  // Spawn enemies
+  if(Math.random()<0.02){
+    enemies.push({x:Math.random()*(canvas.width-36), y:-60, w:36, h:52});
+  }
+  // Spawn coins
+  if(Math.random()<0.01){
+    coins.push({x:Math.random()*(canvas.width-16), y:-20, r:8});
+  }
+
+  // Move enemies
+  enemies.forEach(e=>e.y+=3);
+  enemies = enemies.filter(e=>e.y<canvas.height+60);
+
+  // Move coins
+  coins.forEach(c=>c.y+=3);
+  coins = coins.filter(c=>c.y<canvas.height+20);
+
+  // Collision detection
+  enemies.forEach(e=>{
+    if(player.x<e.x+e.w && player.x+player.w>e.x && player.y<e.y+e.h && player.y+player.h>e.y){
+      gameOver=true;
+      alert("Game Over! Score: "+score);
+      resetGame();
+    }
+  });
+  coins.forEach((c,i)=>{
+    if(player.x< c.x+c.r && player.x+player.w>c.x-c.r && player.y< c.y+c.r && player.y+player.h>c.y-c.r){
+      score++;
+      coins.splice(i,1);
+    }
+  });
+
+  drawPlayer();
+  drawEnemies();
+  drawCoins();
+
+  ctx.fillStyle="#fff";
+  ctx.font="20px Arial";
+  ctx.fillText("Score: "+score,10,30);
+
+  requestAnimationFrame(update);
+}
+
+// Keyboard controls
+document.addEventListener("keydown",e=>{
+  if(e.key==="ArrowLeft"||e.key==="a") player.dx=-1;
+  if(e.key==="ArrowRight"||e.key==="d") player.dx=1;
+});
+document.addEventListener("keyup",e=>{
+  if(e.key==="ArrowLeft"||e.key==="a") player.dx=0;
+  if(e.key==="ArrowRight"||e.key==="d") player.dx=0;
+});
+
+// Mobile controls
+const leftBtn=document.getElementById("leftBtn");
+const rightBtn=document.getElementById("rightBtn");
+leftBtn.addEventListener("touchstart",()=>player.dx=-1);
+leftBtn.addEventListener("touchend",()=>player.dx=0);
+rightBtn.addEventListener("touchstart",()=>player.dx=1);
+rightBtn.addEventListener("touchend",()=>player.dx=0);
+
+resetGame();
+update();
+</script>
+</body>
+</html>
